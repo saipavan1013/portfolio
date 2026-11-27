@@ -1697,6 +1697,8 @@ button {
   justify-content: center;
   box-shadow: 0 0 10px var(--accent-orange-glow);
   z-index: 2;
+  pointer-events: none;
+  transition: box-shadow var(--transition-fast);
 }
 
 .node-dot {
@@ -1712,6 +1714,10 @@ button {
   border-radius: var(--radius-md);
   padding: 32px;
   transition: border-color var(--transition-fast);
+}
+
+.timeline-item:hover .timeline-node {
+  box-shadow: 0 0 16px var(--accent-orange-glow);
 }
 
 .timeline-item:hover .timeline-content {
