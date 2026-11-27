@@ -807,6 +807,7 @@ function initAmbientCursor() {
 
 /* ----------------------------------------------------
    17. Floating Page Navigation Controls (Up & Down)
+       Step-by-step navigation through all sections & project cards
    ---------------------------------------------------- */
 function initScrollNavigation() {
   const scrollUpBtn = document.getElementById("floating-scroll-up");
@@ -815,14 +816,62 @@ function initScrollNavigation() {
 
   if (!dock) return;
 
-  const sectionIds = ["hero", "works", "skills", "about", "experience", "education", "exploring", "contact"];
+  function getElementDocumentTop(element) {
+    if (!element) return 0;
+    const rect = element.getBoundingClientRect();
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+    return rect.top + scrollTop;
+  }
+
+  function getNavigationStops() {
+    const stops = [];
+    const headerOffset = 70;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    // Stop 0: Hero top
+    const heroEl = document.getElementById("hero");
+    if (heroEl) {
+      stops.push({ id: "hero", targetY: 0 });
+    }
+
+    // Stops for Works Case Study Stacking Cards (Each individual project card!)
+    const worksEl = document.getElementById("works");
+    if (worksEl) {
+      // First project card (Zentix) with works section header
+      const worksTop = Math.max(0, getElementDocumentTop(worksEl) - 50);
+      stops.push({ id: "work-card-0", targetY: Math.min(worksTop, maxScroll) });
+
+      // Stacking project cards: 1 (Lumio), 2 (Arkeo), 3 (Novu)
+      for (let i = 1; i <= 3; i++) {
+        const cardEl = document.getElementById(`work-card-${i}`);
+        if (cardEl) {
+          const cardTargetY = Math.max(0, getElementDocumentTop(cardEl) - (96 + (i * 22)));
+          const prevY = stops[stops.length - 1].targetY;
+          stops.push({ id: `work-card-${i}`, targetY: Math.min(Math.max(cardTargetY, prevY + 120), maxScroll) });
+        }
+      }
+    }
+
+    // Remaining sections in order: Skills, About, Experience, Education, Exploring, Contact
+    const remainingSections = ["skills", "about", "experience", "education", "exploring", "contact"];
+    remainingSections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        const secTop = Math.max(0, getElementDocumentTop(el) - headerOffset);
+        const prevY = stops.length ? stops[stops.length - 1].targetY : 0;
+        stops.push({ id, targetY: Math.min(Math.max(secTop, prevY + 80), maxScroll) });
+      }
+    });
+
+    return stops;
+  }
 
   function updateDockState() {
     const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
     const windowHeight = window.innerHeight;
     const docHeight = document.documentElement.scrollHeight;
-    const isAtTop = scrollY < 100;
-    const isAtBottom = scrollY + windowHeight >= docHeight - 50;
+    const isAtTop = scrollY < 80;
+    const isAtBottom = scrollY + windowHeight >= docHeight - 40;
 
     if (scrollUpBtn) {
       if (isAtTop) {
@@ -850,40 +899,48 @@ function initScrollNavigation() {
 
   if (scrollUpBtn) {
     scrollUpBtn.addEventListener("click", () => {
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      const stops = getNavigationStops();
+
+      // Find the previous stop before current scroll position
+      let prevStop = null;
+      for (let i = stops.length - 1; i >= 0; i--) {
+        if (stops[i].targetY < scrollY - 35) {
+          prevStop = stops[i];
+          break;
+        }
+      }
+
+      if (prevStop) {
+        window.scrollTo({
+          top: prevStop.targetY,
+          behavior: "smooth"
+        });
+      } else {
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
+      }
     });
   }
 
   if (scrollDownBtn) {
     scrollDownBtn.addEventListener("click", () => {
       const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-      const headerOffset = 70;
+      const stops = getNavigationStops();
 
-      // Find the next section that is below current scroll position
-      let nextTarget = null;
-      for (const id of sectionIds) {
-        const el = document.getElementById(id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          const targetY = rect.top + scrollY - headerOffset;
-          if (targetY > scrollY + 40) {
-            nextTarget = targetY;
-            break;
-          }
-        }
-      }
+      // Find the next stop after current scroll position
+      const nextStop = stops.find(stop => stop.targetY > scrollY + 35);
 
-      if (nextTarget !== null) {
+      if (nextStop) {
         window.scrollTo({
-          top: nextTarget,
+          top: nextStop.targetY,
           behavior: "smooth"
         });
       } else {
-        window.scrollBy({
-          top: window.innerHeight * 0.85,
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
           behavior: "smooth"
         });
       }
