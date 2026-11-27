@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initMagneticButtons();
   initAmbientCursor();
   initStackingCards();
-  initAutoScroll();
+  initScrollToTop();
   initSmoothAnchorLinks();
   initMobileMenu();
   initScrollSpy();
@@ -806,192 +806,30 @@ function initAmbientCursor() {
 }
 
 /* ----------------------------------------------------
-   17. Section-Wise Auto-Scroll Engine (Showcase Mode)
+   17. Floating Scroll-to-Top Button (Bottom Right)
    ---------------------------------------------------- */
-function initAutoScroll() {
-  const PAUSE_PER_SECTION = 3600; // ms to pause at each section
-  const TRANSITION_DURATION = 1400; // ms for the gliding transition
-  const BOTTOM_LOOP_PAUSE = 4000; // ms at contact before looping to top
-  const USER_IDLE_RESUME = 3500; // ms to wait after user finishes manual scrolling
+function initScrollToTop() {
+  const scrollUpBtn = document.getElementById("floating-scroll-up");
+  if (!scrollUpBtn) return;
 
-  let currentStopIndex = 0;
-  let isAnimating = false;
-  let userInteracting = false;
-  let advanceTimer = null;
-  let userIdleTimer = null;
-  let scrollAnimId = null;
-
-  document.documentElement.style.scrollBehavior = "auto";
-  document.body.style.scrollBehavior = "auto";
-
-  function isModalOpen() {
-    const projectModal = document.getElementById("project-modal");
-    const resumeModal = document.getElementById("resume-modal");
-    return (projectModal && projectModal.classList.contains("open")) ||
-           (resumeModal && resumeModal.classList.contains("open"));
-  }
-
-  function easeInOutCubic(t) {
-    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  }
-
-  function getElementDocumentTop(element) {
-    if (!element) return 0;
-    const rect = element.getBoundingClientRect();
-    const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
-    return rect.top + scrollTop;
-  }
-
-  function getSectionStops() {
-    const stops = [];
-    const headerOffset = 70;
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-
-    // Stop 0: Hero top
-    const heroEl = document.getElementById("hero");
-    if (heroEl) {
-      stops.push({ id: "hero", targetY: 0 });
+  function toggleScrollUpButton() {
+    const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (scrollY > 280) {
+      scrollUpBtn.classList.add("visible");
+    } else {
+      scrollUpBtn.classList.remove("visible");
     }
+  }
 
-    // Stops 1-4: Works Case Study Stacking Cards (showcase each project!)
-    const worksEl = document.getElementById("works");
-    if (worksEl) {
-      const worksTop = Math.max(0, getElementDocumentTop(worksEl) - 60);
-      stops.push({ id: "work-card-0", targetY: Math.min(worksTop, maxScroll) });
+  window.addEventListener("scroll", toggleScrollUpButton, { passive: true });
+  toggleScrollUpButton();
 
-      for (let i = 1; i <= 3; i++) {
-        const cardEl = document.getElementById(`work-card-${i}`);
-        if (cardEl) {
-          const cardTargetY = Math.max(0, getElementDocumentTop(cardEl) - (96 + (i * 22)));
-          const prevY = stops[stops.length - 1].targetY;
-          stops.push({ id: `work-card-${i}`, targetY: Math.min(Math.max(cardTargetY, prevY + 120), maxScroll) });
-        }
-      }
-    }
-
-    // Remaining sections in order: Skills, About, Experience, Education, Exploring, Contact
-    const remainingSections = ["skills", "about", "experience", "education", "exploring", "contact"];
-    remainingSections.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        const secTop = Math.max(0, getElementDocumentTop(el) - headerOffset);
-        const prevY = stops.length ? stops[stops.length - 1].targetY : 0;
-        stops.push({ id, targetY: Math.min(Math.max(secTop, prevY + 80), maxScroll) });
-      }
+  scrollUpBtn.addEventListener("click", () => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
     });
-
-    return stops;
-  }
-
-  function smoothScrollTo(targetY, duration, callback) {
-    if (scrollAnimId) cancelAnimationFrame(scrollAnimId);
-
-    const startY = window.pageYOffset || document.documentElement.scrollTop || 0;
-    const distance = targetY - startY;
-    if (Math.abs(distance) < 2) {
-      if (callback) callback();
-      return;
-    }
-
-    isAnimating = true;
-    const startTime = performance.now();
-
-    function step(currentTime) {
-      if (userInteracting) {
-        isAnimating = false;
-        return;
-      }
-
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const ease = easeInOutCubic(progress);
-
-      window.scrollTo(0, startY + (distance * ease));
-
-      if (progress < 1) {
-        scrollAnimId = requestAnimationFrame(step);
-      } else {
-        window.scrollTo(0, targetY);
-        isAnimating = false;
-        if (callback) callback();
-      }
-    }
-
-    scrollAnimId = requestAnimationFrame(step);
-  }
-
-  function findClosestStopIndex(stops) {
-    const currentY = window.pageYOffset || document.documentElement.scrollTop || 0;
-    let closestIndex = 0;
-    let closestDist = Infinity;
-
-    stops.forEach((stop, index) => {
-      const dist = Math.abs(stop.targetY - currentY);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestIndex = index;
-      }
-    });
-
-    return closestIndex;
-  }
-
-  function scheduleNextSection(delay) {
-    clearTimeout(advanceTimer);
-    advanceTimer = setTimeout(() => {
-      if (userInteracting || isModalOpen()) return;
-
-      const stops = getSectionStops();
-      if (!stops.length) return;
-
-      currentStopIndex++;
-      if (currentStopIndex >= stops.length) {
-        // Reached end: glide smoothly back to Hero
-        currentStopIndex = 0;
-        smoothScrollTo(stops[0].targetY, 1800, () => {
-          scheduleNextSection(PAUSE_PER_SECTION);
-        });
-      } else {
-        const nextStop = stops[currentStopIndex];
-        const isLastSection = currentStopIndex === stops.length - 1;
-        const dwellTime = isLastSection ? BOTTOM_LOOP_PAUSE : PAUSE_PER_SECTION;
-
-        smoothScrollTo(nextStop.targetY, TRANSITION_DURATION, () => {
-          scheduleNextSection(dwellTime);
-        });
-      }
-    }, delay);
-  }
-
-  const onManualInteraction = () => {
-    userInteracting = true;
-    if (scrollAnimId) {
-      cancelAnimationFrame(scrollAnimId);
-      isAnimating = false;
-    }
-    clearTimeout(advanceTimer);
-    clearTimeout(userIdleTimer);
-
-    userIdleTimer = setTimeout(() => {
-      userInteracting = false;
-      if (!isModalOpen()) {
-        const stops = getSectionStops();
-        currentStopIndex = findClosestStopIndex(stops);
-        scheduleNextSection(PAUSE_PER_SECTION);
-      }
-    }, USER_IDLE_RESUME);
-  };
-
-  window.addEventListener("wheel", onManualInteraction, { passive: true });
-  window.addEventListener("touchstart", onManualInteraction, { passive: true });
-  window.addEventListener("touchmove", onManualInteraction, { passive: true });
-  window.addEventListener("keydown", (e) => {
-    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) {
-      onManualInteraction();
-    }
   });
-
-  scheduleNextSection(PAUSE_PER_SECTION);
 }
 
 /* ----------------------------------------------------
