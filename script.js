@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initMagneticButtons();
   initAmbientCursor();
   initStackingCards();
-  initScrollToTop();
+  initScrollNavigation();
   initSmoothAnchorLinks();
   initMobileMenu();
   initScrollSpy();
@@ -806,30 +806,89 @@ function initAmbientCursor() {
 }
 
 /* ----------------------------------------------------
-   17. Floating Scroll-to-Top Button (Bottom Right)
+   17. Floating Page Navigation Controls (Up & Down)
    ---------------------------------------------------- */
-function initScrollToTop() {
+function initScrollNavigation() {
   const scrollUpBtn = document.getElementById("floating-scroll-up");
-  if (!scrollUpBtn) return;
+  const scrollDownBtn = document.getElementById("floating-scroll-down");
+  const dock = document.getElementById("floating-scroll-dock");
 
-  function toggleScrollUpButton() {
+  if (!dock) return;
+
+  const sectionIds = ["hero", "works", "skills", "about", "experience", "education", "exploring", "contact"];
+
+  function updateDockState() {
     const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-    if (scrollY > 280) {
-      scrollUpBtn.classList.add("visible");
-    } else {
-      scrollUpBtn.classList.remove("visible");
+    const windowHeight = window.innerHeight;
+    const docHeight = document.documentElement.scrollHeight;
+    const isAtTop = scrollY < 100;
+    const isAtBottom = scrollY + windowHeight >= docHeight - 50;
+
+    if (scrollUpBtn) {
+      if (isAtTop) {
+        scrollUpBtn.classList.add("disabled");
+        scrollUpBtn.setAttribute("tabindex", "-1");
+      } else {
+        scrollUpBtn.classList.remove("disabled");
+        scrollUpBtn.removeAttribute("tabindex");
+      }
+    }
+
+    if (scrollDownBtn) {
+      if (isAtBottom) {
+        scrollDownBtn.classList.add("disabled");
+        scrollDownBtn.setAttribute("tabindex", "-1");
+      } else {
+        scrollDownBtn.classList.remove("disabled");
+        scrollDownBtn.removeAttribute("tabindex");
+      }
     }
   }
 
-  window.addEventListener("scroll", toggleScrollUpButton, { passive: true });
-  toggleScrollUpButton();
+  window.addEventListener("scroll", updateDockState, { passive: true });
+  updateDockState();
 
-  scrollUpBtn.addEventListener("click", () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
+  if (scrollUpBtn) {
+    scrollUpBtn.addEventListener("click", () => {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
     });
-  });
+  }
+
+  if (scrollDownBtn) {
+    scrollDownBtn.addEventListener("click", () => {
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      const headerOffset = 70;
+
+      // Find the next section that is below current scroll position
+      let nextTarget = null;
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          const targetY = rect.top + scrollY - headerOffset;
+          if (targetY > scrollY + 40) {
+            nextTarget = targetY;
+            break;
+          }
+        }
+      }
+
+      if (nextTarget !== null) {
+        window.scrollTo({
+          top: nextTarget,
+          behavior: "smooth"
+        });
+      } else {
+        window.scrollBy({
+          top: window.innerHeight * 0.85,
+          behavior: "smooth"
+        });
+      }
+    });
+  }
 }
 
 /* ----------------------------------------------------
