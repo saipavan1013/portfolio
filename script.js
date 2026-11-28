@@ -116,7 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initMagneticButtons();
   initAmbientCursor();
   initStackingCards();
-  initScrollNavigation();
+  initAutoScroll();
+  initScrollToTop();
   initSmoothAnchorLinks();
   initMobileMenu();
   initScrollSpy();
@@ -806,15 +807,32 @@ function initAmbientCursor() {
 }
 
 /* ----------------------------------------------------
-   17. Floating Page Navigation Controls (Up & Down)
-       Step-by-step navigation through all sections & project cards
+   17. Section-Wise Auto-Scroll Showcase Engine
+       Automatically advances through sections & project cards.
+       STOPS IMMEDIATELY & PERMANENTLY when the user starts scrolling manually.
    ---------------------------------------------------- */
-function initScrollNavigation() {
-  const scrollUpBtn = document.getElementById("floating-scroll-up");
-  const scrollDownBtn = document.getElementById("floating-scroll-down");
-  const dock = document.getElementById("floating-scroll-dock");
+let autoScrollStopped = false;
 
-  if (!dock) return;
+function initAutoScroll() {
+  const PAUSE_PER_SECTION = 3600; // ms to pause at each section/card
+  const TRANSITION_DURATION = 1400; // ms for the gliding transition
+  const BOTTOM_LOOP_PAUSE = 4000; // ms at contact before looping to top
+
+  let currentStopIndex = 0;
+  let isAnimating = false;
+  let advanceTimer = null;
+  let scrollAnimId = null;
+
+  function isModalOpen() {
+    const projectModal = document.getElementById("project-modal");
+    const resumeModal = document.getElementById("resume-modal");
+    return (projectModal && projectModal.classList.contains("open")) ||
+           (resumeModal && resumeModal.classList.contains("open"));
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
 
   function getElementDocumentTop(element) {
     if (!element) return 0;
@@ -823,7 +841,7 @@ function initScrollNavigation() {
     return rect.top + scrollTop;
   }
 
-  function getNavigationStops() {
+  function getSectionStops() {
     const stops = [];
     const headerOffset = 70;
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -837,11 +855,9 @@ function initScrollNavigation() {
     // Stops for Works Case Study Stacking Cards (Each individual project card!)
     const worksEl = document.getElementById("works");
     if (worksEl) {
-      // First project card (Zentix) with works section header
       const worksTop = Math.max(0, getElementDocumentTop(worksEl) - 50);
       stops.push({ id: "work-card-0", targetY: Math.min(worksTop, maxScroll) });
 
-      // Stacking project cards: 1 (Lumio), 2 (Arkeo), 3 (Novu)
       for (let i = 1; i <= 3; i++) {
         const cardEl = document.getElementById(`work-card-${i}`);
         if (cardEl) {
@@ -866,86 +882,121 @@ function initScrollNavigation() {
     return stops;
   }
 
-  function updateDockState() {
+  function smoothScrollTo(targetY, duration, callback) {
+    if (scrollAnimId) cancelAnimationFrame(scrollAnimId);
+
+    const startY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    const distance = targetY - startY;
+    if (Math.abs(distance) < 2) {
+      if (callback && !autoScrollStopped) callback();
+      return;
+    }
+
+    isAnimating = true;
+    const startTime = performance.now();
+
+    function step(currentTime) {
+      if (autoScrollStopped) {
+        isAnimating = false;
+        return;
+      }
+
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = easeInOutCubic(progress);
+
+      window.scrollTo(0, startY + (distance * ease));
+
+      if (progress < 1) {
+        scrollAnimId = requestAnimationFrame(step);
+      } else {
+        window.scrollTo(0, targetY);
+        isAnimating = false;
+        if (callback && !autoScrollStopped) callback();
+      }
+    }
+
+    scrollAnimId = requestAnimationFrame(step);
+  }
+
+  function scheduleNextSection(delay) {
+    if (autoScrollStopped) return;
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(() => {
+      if (autoScrollStopped || isModalOpen()) return;
+
+      const stops = getSectionStops();
+      if (!stops.length) return;
+
+      currentStopIndex++;
+      if (currentStopIndex >= stops.length) {
+        // Reached end: glide smoothly back to Hero
+        currentStopIndex = 0;
+        smoothScrollTo(stops[0].targetY, 1800, () => {
+          if (!autoScrollStopped) scheduleNextSection(PAUSE_PER_SECTION);
+        });
+      } else {
+        const nextStop = stops[currentStopIndex];
+        const isLastSection = currentStopIndex === stops.length - 1;
+        const dwellTime = isLastSection ? BOTTOM_LOOP_PAUSE : PAUSE_PER_SECTION;
+
+        smoothScrollTo(nextStop.targetY, TRANSITION_DURATION, () => {
+          if (!autoScrollStopped) scheduleNextSection(dwellTime);
+        });
+      }
+    }, delay);
+  }
+
+  // When a person starts scrolling manually, auto scroll stops immediately and permanently
+  function stopAutoScrollPermanently() {
+    if (autoScrollStopped) return;
+    autoScrollStopped = true;
+    if (scrollAnimId) {
+      cancelAnimationFrame(scrollAnimId);
+      isAnimating = false;
+    }
+    clearTimeout(advanceTimer);
+  }
+
+  window.addEventListener("wheel", stopAutoScrollPermanently, { passive: true });
+  window.addEventListener("touchstart", stopAutoScrollPermanently, { passive: true });
+  window.addEventListener("touchmove", stopAutoScrollPermanently, { passive: true });
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " ", "Spacebar"].includes(e.key)) {
+      stopAutoScrollPermanently();
+    }
+  });
+
+  // Start initial auto-scroll schedule
+  scheduleNextSection(PAUSE_PER_SECTION);
+}
+
+/* ----------------------------------------------------
+   18. Single Floating Scroll-to-Top Button (Bottom Right)
+   ---------------------------------------------------- */
+function initScrollToTop() {
+  const scrollUpBtn = document.getElementById("floating-scroll-up");
+  if (!scrollUpBtn) return;
+
+  function toggleScrollUpButton() {
     const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-    const windowHeight = window.innerHeight;
-    const docHeight = document.documentElement.scrollHeight;
-    const isAtTop = scrollY < 80;
-    const isAtBottom = scrollY + windowHeight >= docHeight - 40;
-
-    if (scrollUpBtn) {
-      if (isAtTop) {
-        scrollUpBtn.classList.add("disabled");
-        scrollUpBtn.setAttribute("tabindex", "-1");
-      } else {
-        scrollUpBtn.classList.remove("disabled");
-        scrollUpBtn.removeAttribute("tabindex");
-      }
-    }
-
-    if (scrollDownBtn) {
-      if (isAtBottom) {
-        scrollDownBtn.classList.add("disabled");
-        scrollDownBtn.setAttribute("tabindex", "-1");
-      } else {
-        scrollDownBtn.classList.remove("disabled");
-        scrollDownBtn.removeAttribute("tabindex");
-      }
+    if (scrollY > 280) {
+      scrollUpBtn.classList.add("visible");
+    } else {
+      scrollUpBtn.classList.remove("visible");
     }
   }
 
-  window.addEventListener("scroll", updateDockState, { passive: true });
-  updateDockState();
+  window.addEventListener("scroll", toggleScrollUpButton, { passive: true });
+  toggleScrollUpButton();
 
-  if (scrollUpBtn) {
-    scrollUpBtn.addEventListener("click", () => {
-      const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-      const stops = getNavigationStops();
-
-      // Find the previous stop before current scroll position
-      let prevStop = null;
-      for (let i = stops.length - 1; i >= 0; i--) {
-        if (stops[i].targetY < scrollY - 35) {
-          prevStop = stops[i];
-          break;
-        }
-      }
-
-      if (prevStop) {
-        window.scrollTo({
-          top: prevStop.targetY,
-          behavior: "smooth"
-        });
-      } else {
-        window.scrollTo({
-          top: 0,
-          behavior: "smooth"
-        });
-      }
+  scrollUpBtn.addEventListener("click", () => {
+    autoScrollStopped = true;
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
     });
-  }
-
-  if (scrollDownBtn) {
-    scrollDownBtn.addEventListener("click", () => {
-      const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-      const stops = getNavigationStops();
-
-      // Find the next stop after current scroll position
-      const nextStop = stops.find(stop => stop.targetY > scrollY + 35);
-
-      if (nextStop) {
-        window.scrollTo({
-          top: nextStop.targetY,
-          behavior: "smooth"
-        });
-      } else {
-        window.scrollTo({
-          top: document.documentElement.scrollHeight,
-          behavior: "smooth"
-        });
-      }
-    });
-  }
+  });
 }
 
 /* ----------------------------------------------------
