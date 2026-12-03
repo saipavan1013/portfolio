@@ -582,16 +582,17 @@ button {
 .role-badge-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   background: rgba(34, 197, 94, 0.12);
   border: 1px solid rgba(34, 197, 94, 0.3);
-  padding: 3px 10px;
+  padding: 3px 11px;
   border-radius: var(--radius-full);
   font-size: 0.72rem;
   font-family: var(--font-sans);
   font-weight: 600;
   color: #4ade80;
   margin-left: 6px;
+  overflow: hidden;
 }
 
 .status-pulse-dot {
@@ -3268,41 +3269,85 @@ button {
   .menu-toggle {
     display: flex;
   }
+  [data-reveal="fade-left"],
+  [data-reveal="fade-right"] {
+    transform: translateY(24px);
+  }
+  .hero-section {
+    min-height: auto;
+    padding-top: 32px;
+    padding-bottom: 40px;
+  }
   .portrait-stage {
-    max-width: 380px;
-    height: 380px;
+    max-width: 360px;
+    height: 350px;
   }
   .orange-sun-circle {
-    width: 320px;
-    height: 320px;
+    width: 290px;
+    height: 290px;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    margin-top: -145px;
+    margin-left: -145px;
   }
   .hero-profile-circle {
-    width: 250px;
-    height: 250px;
+    width: 230px;
+    height: 230px;
   }
   .hire-sticker {
-    width: 80px;
-    height: 80px;
+    width: 78px;
+    height: 78px;
     bottom: 20px;
-    left: 10px;
+    left: 8px;
   }
   .sticker-text {
-    font-size: 0.68rem;
+    font-size: 0.66rem;
+  }
+  .badge-mid-left {
+    left: 0;
+    top: 145px;
+  }
+  .badge-top-right {
+    right: 0;
+    top: 20px;
+  }
+  .badge-bottom-right {
+    right: 0;
+    bottom: 54px;
+  }
+  /* Disable horizontal 2-col layout & sticky overlap inside stacking cards on tablet/mobile */
+  .stacking-cards-container {
+    padding-bottom: 16px;
+  }
+  .stack-card {
+    position: relative;
+    top: auto;
+    margin-bottom: 24px;
+    transform: none !important;
+    filter: none !important;
+  }
+  .stack-card-inner {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 26px 22px;
+    transform: none !important;
+  }
+  .stack-card-preview {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    padding: 20px;
+  }
+  .preview-badge-status {
+    grid-column: span 2;
+    margin-top: 2px;
   }
   .github-repos-grid {
     grid-template-columns: 1fr;
   }
   .contact-banner {
     padding: 40px 24px;
-  }
-  .badge-mid-left {
-    left: 0;
-  }
-  .badge-top-right {
-    right: 0;
-  }
-  .badge-bottom-right {
-    right: 0;
   }
 }
 
@@ -3313,11 +3358,45 @@ button {
   .exploring-cards-grid {
     grid-template-columns: 1fr;
   }
+  .about-card,
+  .about-snapshot-card {
+    padding: 26px 20px;
+  }
   .form-row {
     grid-template-columns: 1fr;
   }
+  .modal-backdrop {
+    padding: 12px;
+  }
+  .modal-dialog {
+    padding: 24px 18px;
+    max-height: 90vh;
+  }
+  .modal-body {
+    max-height: calc(90vh - 52px);
+  }
+  .modal-deepdive-header,
+  .resume-modal-header {
+    padding-right: 34px;
+  }
+  .modal-cat-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
+  .modal-project-title {
+    font-size: 1.25rem;
+  }
   .modal-grid-2col {
     grid-template-columns: 1fr;
+  }
+  .resume-quick-contact {
+    text-align: left;
+  }
+  .job-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
   .portix-footer {
     padding: 60px 0 28px 0;
@@ -3345,20 +3424,197 @@ button {
 }
 
 @media (max-width: 480px) {
+  :root {
+    --header-height: 68px;
+  }
+  .container {
+    width: 92%;
+  }
+  .brand-logo {
+    font-size: 1.25rem;
+  }
+  .header-right {
+    gap: 10px;
+  }
+  .btn-talk-arrow {
+    padding: 0 9px;
+    font-size: 0.95rem;
+  }
+  .btn-talk-label {
+    padding: 8px 11px;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+  }
   .section {
-    padding: 72px 0;
+    padding: 68px 0;
+  }
+  .section-title-wrap {
+    margin-bottom: 32px;
+  }
+  .section-description {
+    font-size: 0.96rem;
+  }
+  .hero-section {
+    padding-top: 24px;
+    padding-bottom: 32px;
+  }
+  .hero-role-tag {
+    font-size: 0.74rem;
+    margin-bottom: 16px;
+  }
+  .role-badge-status {
+    margin-left: 0;
+  }
+  .hero-headline {
+    font-size: clamp(2.35rem, 11vw, 3rem);
+    margin-bottom: 16px;
+  }
+  .hero-subtext {
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+  }
+  .hero-cta-group {
+    width: 100%;
+  }
+  .hero-cta-group .btn-primary,
+  .hero-cta-group .btn-secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 12px 16px;
+    font-size: 0.78rem;
+  }
+  .portrait-stage {
+    max-width: 320px;
+    height: 300px;
+  }
+  .orange-sun-circle {
+    width: 240px;
+    height: 240px;
+    margin-top: -120px;
+    margin-left: -120px;
+  }
+  .hero-profile-circle {
+    width: 190px;
+    height: 190px;
+  }
+  .hero-avatar-fallback {
+    padding: 14px;
+  }
+  .avatar-silhouette-svg {
+    width: 72px;
+    height: 78px;
+  }
+  .avatar-fallback-badge {
+    padding: 4px 10px;
+  }
+  .avatar-fallback-text {
+    font-size: 0.68rem;
+  }
+  .avatar-fallback-upload-hint {
+    font-size: 0.56rem;
+    max-width: 120px;
+    line-height: 1.2;
+  }
+  .floating-dev-badge {
+    padding: 6px 10px;
+    font-size: 0.68rem;
+    gap: 6px;
+  }
+  .floating-dev-badge .badge-text {
+    font-size: 0.68rem;
+  }
+  .badge-top-right {
+    top: 12px;
+    right: 0;
+  }
+  .badge-mid-left {
+    top: 112px;
+    left: 0;
+  }
+  .badge-bottom-right {
+    bottom: 34px;
+    right: 0;
+  }
+  .hire-sticker {
+    width: 70px;
+    height: 70px;
+    bottom: 10px;
+    left: 4px;
+  }
+  .sticker-text {
+    font-size: 0.62rem;
+    max-width: 54px;
   }
   .metrics-bar {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    padding: 18px 14px;
+    margin-top: 18px;
   }
   .metric-item {
     border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
-    padding-bottom: 12px;
-  }
-  .metric-item:last-child {
     border-bottom: none;
-    padding-bottom: 0;
+    padding: 8px 4px;
+  }
+  .metric-number {
+    font-size: clamp(1.25rem, 5vw, 1.5rem);
+    white-space: nowrap;
+  }
+  .metric-label {
+    font-size: 0.76rem;
+  }
+  .stack-card-inner {
+    padding: 20px 16px;
+    gap: 18px;
+  }
+  .work-card-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .work-title {
+    font-size: 1.18rem;
+  }
+  .work-desc {
+    font-size: 0.9rem;
+  }
+  .work-highlights {
+    padding: 12px 14px;
+    font-size: 0.82rem;
+  }
+  .work-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .work-actions .btn-card-primary,
+  .work-actions .btn-card-ghost {
+    width: 100%;
+    justify-content: center;
+  }
+  .stack-card-preview {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 12px;
+  }
+  .preview-badge-status {
+    grid-column: span 1;
+  }
+  .metric-val {
+    font-size: 1.75rem;
+  }
+  .skill-category-card {
+    padding: 20px 18px;
+  }
+  .about-card,
+  .about-snapshot-card {
+    padding: 22px 16px;
+  }
+  .snapshot-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .snap-val {
+    text-align: left;
   }
   .project-content-frame {
     padding: 24px 20px;
@@ -3373,43 +3629,109 @@ button {
     left: -24px;
   }
   .timeline-content {
-    padding: 20px;
+    padding: 20px 16px;
+  }
+  .timeline-meta {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .exp-role-title {
+    font-size: 1.18rem;
+  }
+  .testimonial-card {
+    padding: 24px 16px;
+  }
+  .quote {
+    font-size: 0.98rem;
+    line-height: 1.6;
+  }
+  .edu-card {
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px 18px;
+  }
+  .cert-card {
+    padding: 18px 16px;
+  }
+  .cert-header,
+  .cert-footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .exploring-card {
+    padding: 20px 18px;
   }
   .contact-banner {
-    padding: 32px 16px;
+    padding: 28px 16px;
+  }
+  .contact-headline {
+    font-size: clamp(1.65rem, 7vw, 2.1rem);
+  }
+  .contact-sub {
+    font-size: 0.94rem;
   }
   .email-copy-bar {
     flex-direction: column;
     text-align: center;
+    width: 100%;
+    padding: 12px 14px;
+    gap: 8px;
   }
-  .hero-profile-circle {
-    width: 200px;
-    height: 200px;
+  .email-val {
+    font-size: 0.82rem;
+    word-break: break-all;
   }
-  .avatar-silhouette-svg {
-    width: 90px;
-    height: 100px;
+  .form-submit-row {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .btn-submit {
+    width: 100%;
+  }
+  .footer-status-pill {
+    font-size: 0.7rem;
+    padding: 8px 12px;
+  }
+  .footer-architecture-badge {
+    font-size: 0.68rem;
+    text-align: center;
+    justify-content: center;
+  }
+  .modal-actions-bar,
+  .resume-actions-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .modal-actions-bar a,
+  .modal-actions-bar button,
+  .resume-actions-bar a,
+  .resume-actions-bar button {
+    width: 100%;
+    justify-content: center;
   }
   .nav-profile-slot.active {
-    width: 32px;
-    margin-right: 8px;
+    width: 30px;
+    margin-right: 6px;
   }
   .nav-profile-avatar {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
   }
   .nav-fallback-initial {
-    font-size: 1rem;
+    font-size: 0.92rem;
   }
   .floating-scroll-up-btn {
-    bottom: 20px;
-    right: 20px;
+    bottom: 18px;
+    right: 18px;
     width: 44px;
     height: 44px;
   }
   .toast-message {
-    bottom: 76px;
-    right: 20px;
+    bottom: 72px;
+    right: 16px;
+    left: 16px;
+    text-align: center;
   }
 }
 

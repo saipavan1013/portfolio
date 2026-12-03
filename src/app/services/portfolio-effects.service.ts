@@ -120,6 +120,15 @@ export class PortfolioEffectsService {
     let ticking = false;
 
     const updateCardsOnScroll = () => {
+      if (window.innerWidth <= 860) {
+        cards.forEach((card) => {
+          card.style.transform = '';
+          card.style.filter = '';
+        });
+        ticking = false;
+        return;
+      }
+
       const windowHeight = window.innerHeight;
 
       cards.forEach((card, index) => {
@@ -163,6 +172,7 @@ export class PortfolioEffectsService {
       },
       { passive: true }
     );
+    this.addListener(window, 'resize', updateCardsOnScroll);
 
     updateCardsOnScroll();
   }
@@ -338,7 +348,7 @@ export class PortfolioEffectsService {
      ---------------------------------------------------- */
   private initCardSpotlight(): void {
     const cards = document.querySelectorAll<HTMLElement>('.interactive-card');
-    if (!cards.length) return;
+    if (!cards.length || window.matchMedia('(hover: none)').matches) return;
 
     const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -348,6 +358,7 @@ export class PortfolioEffectsService {
         : card;
 
       this.addListener(card, 'mousemove', (ev: Event) => {
+        if (window.innerWidth <= 860) return;
         const e = ev as MouseEvent;
         const rect = card.getBoundingClientRect();
         const x = e.clientX - rect.left;
@@ -381,7 +392,10 @@ export class PortfolioEffectsService {
      ---------------------------------------------------- */
   private initMagneticButtons(): void {
     const magneticBtns = document.querySelectorAll<HTMLElement>('.magnetic-btn');
-    if (!magneticBtns.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      !magneticBtns.length ||
+      window.matchMedia('(hover: none) or (prefers-reduced-motion: reduce)').matches
+    ) {
       return;
     }
 
@@ -492,13 +506,15 @@ export class PortfolioEffectsService {
 
       const worksEl = document.getElementById('works');
       if (worksEl) {
+        const isMobileCards = window.innerWidth <= 860;
         const worksTop = Math.max(0, getElementDocumentTop(worksEl) - 50);
         stops.push({ id: 'work-card-0', targetY: Math.min(worksTop, maxScroll) });
 
         for (let i = 1; i <= 3; i++) {
           const cardEl = document.getElementById(`work-card-${i}`);
           if (cardEl) {
-            const cardTargetY = Math.max(0, getElementDocumentTop(cardEl) - (96 + i * 22));
+            const topOffset = isMobileCards ? headerOffset + 12 : 96 + i * 22;
+            const cardTargetY = Math.max(0, getElementDocumentTop(cardEl) - topOffset);
             const prevY = stops[stops.length - 1].targetY;
             stops.push({
               id: `work-card-${i}`,
@@ -706,7 +722,15 @@ export class PortfolioEffectsService {
     let flightState: 'hero' | 'flying-to-nav' | 'nav' | 'flying-to-hero' = 'hero';
     let flightTimeout: ReturnType<typeof setTimeout> | null = null;
     const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const SCROLL_THRESHOLD = 95;
+
+    const getScrollThreshold = (): number => {
+      if (window.innerWidth > 1024) {
+        return 95;
+      }
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+      const avatarDocTop = heroAvatar.getBoundingClientRect().top + scrollTop;
+      return Math.max(95, avatarDocTop - 85);
+    };
 
     const flyToNavbar = () => {
       if (flightTimeout) clearTimeout(flightTimeout);
@@ -808,11 +832,12 @@ export class PortfolioEffectsService {
 
     const handleFlightScroll = () => {
       const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      const threshold = getScrollThreshold();
 
-      if (scrollY > SCROLL_THRESHOLD && (flightState === 'hero' || flightState === 'flying-to-hero')) {
+      if (scrollY > threshold && (flightState === 'hero' || flightState === 'flying-to-hero')) {
         flyToNavbar();
       } else if (
-        scrollY <= SCROLL_THRESHOLD &&
+        scrollY <= threshold &&
         (flightState === 'nav' || flightState === 'flying-to-nav')
       ) {
         flyToHero();
