@@ -3,8 +3,26 @@
 Thumbs.db
 desktop.ini
 
+# Compiled Angular output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+/.angular/cache
+/coverage
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+
 # IDE & Editor Configs
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
 .idea/
 *.swp
 *.swo
